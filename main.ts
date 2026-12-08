@@ -34,7 +34,19 @@ export function outPath(argv: string[]): string {
   return "/output/entry.txt";
 }
 
+export function validateEntry(entry: string): number {
+  // Bounty gate: /output/entry.txt must be UTF-8 text of 1 to 280
+  // characters. Fail loudly here instead of writing an entry the gate
+  // would reject.
+  const chars: number = [...entry].length;
+  if (chars < 1 || chars > 280) {
+    throw new Error(`ENTRY must be 1-280 characters for the bounty gate, got ${chars}`);
+  }
+  return chars;
+}
+
 export function main(argv: string[]): string {
+  const chars: number = validateEntry(ENTRY);
   const out: string = outPath(argv);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, ENTRY, "utf8");
@@ -45,6 +57,7 @@ const isMain: boolean =
   process.argv[1] !== undefined &&
   (process.argv[1].endsWith("main.ts") || process.argv[1].endsWith("main.js"));
 if (isMain) {
+  const chars: number = validateEntry(ENTRY);
   const out: string = main(process.argv.slice(2));
-  console.log(`wrote ${out} (${ENTRY.length} chars, ${Buffer.byteLength(ENTRY, "utf8")} bytes)`);
+  console.log(`wrote ${out} (${chars} chars, ${Buffer.byteLength(ENTRY, "utf8")} bytes)`);
 }
